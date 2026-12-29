@@ -44,10 +44,15 @@ def build(image_dir, meta):
             **{field: info.get(field, '') for field in ['year', 'medium', 'size', 'description', 'series']},
             **list_fields, order=info.get('order', 9999)))
     works.sort(key=lambda work: work['order'])
-    for name in ['index.html', 'style.css', 'app.js']:
+    for name in ['style.css', 'app.js']:
         shutil.copy(ROOT / name, out / name)
-    (out / 'gallery-data.js').write_text(
-        'window.GALLERY=' + json.dumps(dict(site=site, works=works), ensure_ascii=False) + ';', encoding='utf-8')
+    data = 'window.GALLERY=' + json.dumps(dict(site=site, works=works), ensure_ascii=False) + ';'
+    (out / 'gallery-data.js').write_text(data, encoding='utf-8')
+    # Feishu updates can publish new data without changing the Git commit.
+    version = hashlib.sha256(data.encode('utf-8')).hexdigest()[:16]
+    html = (ROOT / 'index.html').read_text(encoding='utf-8')
+    html = html.replace('src="gallery-data.js"', f'src="gallery-data.js?v={version}"')
+    (out / 'index.html').write_text(html, encoding='utf-8')
     print(f'Built {len(works)} artworks into _site')
 
 
