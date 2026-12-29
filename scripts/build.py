@@ -41,7 +41,7 @@ def build(image_dir, meta):
         works.append(dict(
             title=info.get('title', path.stem), width=width, height=height,
             thumb=f'art/{key}-thumb.webp', full=f'art/{key}-full.webp',
-            **{field: info.get(field, '') for field in ['year', 'medium', 'size', 'description', 'series']},
+            **{field: info.get(field, '') for field in ['year', 'medium', 'size', 'description', 'series', 'uploadWeather']},
             **list_fields, order=info.get('order', 9999)))
     works.sort(key=lambda work: work['order'])
     for name in ['style.css', 'app.js']:
@@ -52,6 +52,8 @@ def build(image_dir, meta):
     version = hashlib.sha256(data.encode('utf-8')).hexdigest()[:16]
     html = (ROOT / 'index.html').read_text(encoding='utf-8')
     html = html.replace('src="gallery-data.js"', f'src="gallery-data.js?v={version}"')
+    app_version = hashlib.sha256((out / 'app.js').read_bytes()).hexdigest()[:16]
+    html = html.replace('src="app.js"', f'src="app.js?v={app_version}"')
     (out / 'index.html').write_text(html, encoding='utf-8')
     print(f'Built {len(works)} artworks into _site')
 

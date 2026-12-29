@@ -130,6 +130,8 @@ def select_published(records, config):
         if not isinstance(images, list) or not images or not images[0].get('file_token'):
             raise RuntimeError('有标为发布的作品缺少画作附件；请补图或改回草稿。')
         info = {key: text(fields.get(names[key])) for key in ('title', 'year', 'medium', 'series', 'description')}
+        if 'uploadWeather' in names:
+            info['uploadWeather'] = text(fields.get(names['uploadWeather']))
         info['title'] = info['title'] or '未命名'
         for key in ('emotions', 'tools', 'devices'):
             info[key] = tags(fields.get(names[key]))

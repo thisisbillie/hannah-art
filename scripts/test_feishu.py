@@ -12,7 +12,7 @@ CONFIG = {
     'appId': 'test-app', 'wikiNodeToken': 'node', 'tableId': 'table', 'publishedValue': '发布',
     'fields': {'title': '作品名', 'image': '画作', 'year': '创作时间', 'emotions': '创作时的情绪',
                'tools': '绘画工具', 'devices': '创作设备', 'medium': '软件或材料',
-               'series': '系列', 'description': '创作小记', 'status': '展示状态'}}
+               'series': '系列', 'description': '创作小记', 'uploadWeather': '上传时天气（大门岛）', 'status': '展示状态'}}
 
 
 def record(status='发布'):
@@ -81,7 +81,9 @@ class SyncTests(unittest.TestCase):
             (root / 'site.json').write_text(json.dumps({'name': '河边草'}))
             for name in ['index.html', 'style.css', 'app.js']:
                 (root / name).write_text('test')
-            FakeClient.rows = [record(), {'fields': {'展示状态': '草稿', '创作小记': 'PRIVATE-NOTE'}}]
+            published = record()
+            published['fields']['上传时天气（大门岛）'] = [{'text': '阴 · 10.7°C'}]
+            FakeClient.rows = [published, {'fields': {'展示状态': '草稿', '创作小记': 'PRIVATE-NOTE'}}]
             FakeClient.downloaded = []
             with patch.dict('os.environ', {'FEISHU_APP_SECRET': 'SECRET-MARKER'}), patch.object(feishu, 'Client', FakeClient):
                 images, meta, digest = feishu.fetch_published(root, root / 'temporary')
@@ -95,6 +97,7 @@ class SyncTests(unittest.TestCase):
                 self.assertNotIn('SECRET-MARKER', output)
                 self.assertNotIn('public-image', output)
                 self.assertIn('手指', output)
+                self.assertEqual(json.loads(output[15:-1])['works'][0]['uploadWeather'], '阴 · 10.7°C')
                 self.assertEqual(len(list((root / '_site/art').iterdir())), 2)
                 with patch.object(feishu, 'unchanged', return_value=True):
                     self.assertIsNone(feishu.fetch_published(root, root / 'skipped', check_updates=True))
